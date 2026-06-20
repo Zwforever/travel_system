@@ -2,21 +2,19 @@ from decimal import Decimal
 from flask import Flask, render_template, request, redirect, url_for, flash
 import pymysql
 from datetime import datetime
-import os
 
 app = Flask(__name__)
-app.secret_key = os.environ.get('SECRET_KEY', 'travel_management_system_2025')
+app.secret_key = 'travel_management_system_2025'
 app.config['JSON_AS_ASCII'] = False
 
 
 # 数据库连接函数
 def get_db_connection():
     conn = pymysql.connect(
-        host=os.environ.get('DB_HOST', 'localhost'),
-        port=int(os.environ.get('DB_PORT', '3306')),
-        user=os.environ.get('DB_USER', 'root'),
-        password=os.environ.get('DB_PASSWORD', ''),
-        database=os.environ.get('DB_NAME', 'travel'),
+        host='localhost',
+        user='root',
+        password='Liu2854869',  # 请确认你的数据库密码正确
+        database='travel',  # 请确认数据库名正确
         cursorclass=pymysql.cursors.DictCursor,
         charset='utf8mb4'
     )
@@ -63,11 +61,6 @@ def home_page(role):
 @app.route('/logout')
 def logout():
     return redirect(url_for('index_page'))
-
-
-@app.route('/healthz')
-def healthz():
-    return 'ok', 200
 
 
 # ====================== 客户管理 ======================
@@ -648,11 +641,7 @@ def report():
 
 # 修复：开启调试模式，方便排查剩余错误（上线前改回False）
 if __name__ == '__main__':
-    app.run(
-        debug=os.environ.get('FLASK_DEBUG', '0') == '1',
-        host='0.0.0.0',
-        port=int(os.environ.get('PORT', '5000'))
-    )
+    app.run(debug=True, host='0.0.0.0', port=5000)
 
 # --------------------- 云函数适配（仅入口，不改动任何业务）---------------------
 from flask import Request
