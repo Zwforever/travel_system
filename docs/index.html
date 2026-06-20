@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>旅行社管理系统</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:"Microsoft YaHei",Arial,sans-serif;background:#f6f8fb;color:#263238}
+    button,input,select{font:inherit}
+    .login{min-height:100vh;display:grid;place-items:center;background:linear-gradient(rgba(255,255,255,.18),rgba(255,255,255,.18)),url("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=1800&q=80") center/cover}
+    .login-box{width:min(520px,calc(100vw - 32px));padding:34px;border:1px solid rgba(255,255,255,.45);border-radius:18px;background:rgba(255,255,255,.22);backdrop-filter:blur(18px);box-shadow:0 20px 60px rgba(20,40,80,.18)}
+    .login-box h1{text-align:center;margin-bottom:26px;font-size:28px}
+    .field{margin-bottom:16px}
+    .field label{display:block;margin-bottom:7px;color:#334155}
+    .field input,.field select{width:100%;border:1px solid #dbe4ef;border-radius:8px;padding:12px;background:rgba(255,255,255,.9)}
+    .primary{width:100%;border:0;border-radius:8px;padding:12px;background:#2563eb;color:white;cursor:pointer}
+    .hint{margin-top:16px;padding:12px;border-radius:8px;background:rgba(255,255,255,.66);font-size:13px;line-height:1.7}
+    .error{margin-bottom:12px;padding:10px;border-radius:8px;background:#fee2e2;color:#b91c1c}
+    .app{display:none;min-height:100vh}
+    .sidebar{position:fixed;inset:0 auto 0 0;width:236px;background:#243447;color:white;padding:24px 0}
+    .sidebar h2{font-size:20px;text-align:center;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,.14)}
+    .nav{list-style:none;margin-top:14px}
+    .nav button{width:100%;text-align:left;border:0;background:transparent;color:#e2e8f0;padding:14px 24px;cursor:pointer}
+    .nav button:hover,.nav button.active{background:#31465d}
+    .main{margin-left:236px;padding:28px;min-height:100vh}
+    .topbar{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}
+    h1{font-size:26px;color:#1e293b}
+    .panel{background:white;border:1px solid #e8eef6;border-radius:8px;padding:20px;box-shadow:0 4px 18px rgba(15,23,42,.05);margin-bottom:18px}
+    .grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}
+    .stat{background:white;border:1px solid #e8eef6;border-radius:8px;padding:18px}
+    .stat strong{display:block;font-size:26px;color:#2563eb}
+    table{width:100%;border-collapse:collapse;background:white;border-radius:8px;overflow:hidden;border:1px solid #e8eef6}
+    th{background:#3b82f6;color:white;text-align:left;font-weight:500}
+    th,td{padding:12px;border-bottom:1px solid #edf2f7;font-size:14px;vertical-align:top}
+    tr:hover td{background:#f8fafc}
+    .row{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr));gap:12px}
+    .row input,.row select{width:100%;border:1px solid #dbe4ef;border-radius:8px;padding:10px}
+    .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+    .btn{border:0;border-radius:7px;padding:8px 12px;background:#3b82f6;color:white;cursor:pointer}
+    .danger{background:#ef4444}
+    .warning{background:#f59e0b}
+    .ghost{background:#e2e8f0;color:#1e293b}
+    .tag{display:inline-block;border-radius:999px;padding:4px 9px;font-size:12px;background:#dcfce7;color:#166534}
+    .tag.warn{background:#fef3c7;color:#92400e}
+    .tag.bad{background:#fee2e2;color:#991b1b}
+    .charts{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+    .bar{height:12px;background:#e2e8f0;border-radius:99px;overflow:hidden;margin-top:7px}
+    .bar span{display:block;height:100%;background:#22c55e}
+    .ai-answer{line-height:1.8;border-left:4px solid #2563eb}
+    @media(max-width:900px){
+      .sidebar{position:static;width:auto}
+      .main{margin-left:0;padding:18px}
+      .grid,.row,.charts{grid-template-columns:1fr}
+      .topbar{align-items:flex-start;flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+  <section class="login" id="login">
+    <div class="login-box">
+      <h1>旅行社管理系统</h1>
+      <div class="error" id="loginError" style="display:none">用户名或密码错误</div>
+      <form id="loginForm">
+        <div class="field"><label>用户名</label><input id="username" required autocomplete="username"></div>
+        <div class="field"><label>密码</label><input id="password" type="password" required autocomplete="current-password"></div>
+        <button class="primary">登录</button>
+      </form>
+      <div class="hint">
+        默认账号：admin / sale01 / plan01 / finance01 / guide01，密码均为 123456。<br>
+        这是 GitHub Pages 静态演示版，数据保存在当前浏览器中。
+      </div>
+    </div>
+  </section>
+
+  <section class="app" id="app">
+    <aside class="sidebar">
+      <h2>旅行社管理系统</h2>
+      <ul class="nav" id="nav"></ul>
+    </aside>
+    <main class="main">
+      <div class="topbar">
+        <h1 id="title">首页</h1>
+        <div class="actions">
+          <span id="roleLabel"></span>
+          <button class="btn ghost" onclick="resetData()">恢复示例数据</button>
+          <button class="btn danger" onclick="logout()">退出登录</button>
+        </div>
+      </div>
+      <div id="view"></div>
+    </main>
+  </section>
+
+  <script>
+    const users=[
+      {username:"admin",password:"123456",role:"管理员"},
+      {username:"sale01",password:"123456",role:"销售"},
+      {username:"plan01",password:"123456",role:"计调"},
+      {username:"finance01",password:"123456",role:"财务"},
+      {username:"guide01",password:"123456",role:"导游"}
+    ];
+    const seed={
+      routes:[
+        {rid:1,destination:"北京5日游",days:5,spots:"故宫/长城/颐和园/天坛/天安门",price_adult:2980,price_child:1980,status:"启用"},
+        {rid:2,destination:"上海4日游",days:4,spots:"外滩/迪士尼/东方明珠/城隍庙",price_adult:2680,price_child:1680,status:"启用"},
+        {rid:3,destination:"西安5日游",days:5,spots:"兵马俑/华清宫/大雁塔/城墙",price_adult:3280,price_child:2280,status:"启用"},
+        {rid:4,destination:"成都4日游",days:4,spots:"熊猫基地/宽窄巷子/都江堰/武侯祠",price_adult:2480,price_child:1480,status:"启用"},
+        {rid:5,destination:"重庆3日游",days:3,spots:"洪崖洞/解放碑/磁器口/长江索道",price_adult:1880,price_child:980,status:"启用"},
+        {rid:6,destination:"云南6日游",days:6,spots:"丽江/大理/洱海/玉龙雪山",price_adult:4680,price_child:3280,status:"启用"},
+        {rid:7,destination:"桂林4日游",days:4,spots:"漓江/象鼻山/阳朔/西街",price_adult:2380,price_child:1380,status:"启用"},
+        {rid:8,destination:"厦门4日游",days:4,spots:"鼓浪屿/曾厝垵/沙坡尾/环岛路",price_adult:2180,price_child:1180,status:"启用"},
+        {rid:9,destination:"三亚5日游",days:5,spots:"亚龙湾/天涯海角/蜈支洲岛/椰梦长廊",price_adult:3880,price_child:2680,status:"启用"},
+        {rid:10,destination:"张家界4日游",days:4,spots:"天门山/森林公园/玻璃栈道/芙蓉镇",price_adult:2780,price_child:1780,status:"启用"}
+      ],
+      guides:[
+        {gid:1,name:"张导",phone:"13800138000",experience:"5年经验",team_records:"北京5日游、三亚5日游"},
+        {gid:2,name:"李导",phone:"13800138001",experience:"4年经验",team_records:"上海4日游、张家界4日游"},
+        {gid:3,name:"王导",phone:"13800138002",experience:"6年经验",team_records:"西安5日游"},
+        {gid:4,name:"刘导",phone:"13800138003",experience:"3年经验",team_records:"成都4日游"},
+        {gid:5,name:"陈导",phone:"13800138004",experience:"7年经验",team_records:"重庆3日游"},
+        {gid:6,name:"杨导",phone:"13800138005",experience:"2年经验",team_records:"云南6日游"},
+        {gid:7,name:"黄导",phone:"13800138006",experience:"5年经验",team_records:"桂林4日游"},
+        {gid:8,name:"周导",phone:"13800138007",experience:"4年经验",team_records:"厦门4日游"}
+      ],
+      customers:[
+        {cid:1,name:"小明",id_card:"110101199003074567",phone:"13900139000",emergency:"父亲",preference:"喜欢历史"},
+        {cid:2,name:"小红",id_card:"110101199205124589",phone:"13900139001",emergency:"母亲",preference:"喜欢自然风光"},
+        {cid:3,name:"小刚",id_card:"110101198810234512",phone:"13900139002",emergency:"妻子",preference:"喜欢美食"},
+        {cid:4,name:"小丽",id_card:"110101199507184534",phone:"13900139003",emergency:"丈夫",preference:"喜欢摄影"},
+        {cid:5,name:"小华",id_card:"110101199312054556",phone:"13900139004",emergency:"姐姐",preference:"喜欢亲子游"},
+        {cid:6,name:"小芳",id_card:"110101199109144578",phone:"13900139005",emergency:"弟弟",preference:"喜欢海边"}
+      ],
+      groups:[
+        {tid:1,rid:1,destination:"北京5日游",gid:1,guide_name:"张导",start_date:"2025-10-01",end_date:"2025-10-05",max_num:20,current_num:15,status:"已成团"},
+        {tid:2,rid:2,destination:"上海4日游",gid:2,guide_name:"李导",start_date:"2025-12-02",end_date:"2025-12-05",max_num:18,current_num:12,status:"已成团"},
+        {tid:3,rid:3,destination:"西安5日游",gid:3,guide_name:"王导",start_date:"2025-07-03",end_date:"2025-07-07",max_num:22,current_num:22,status:"已成团"},
+        {tid:4,rid:4,destination:"成都4日游",gid:4,guide_name:"刘导",start_date:"2025-08-04",end_date:"2025-08-07",max_num:16,current_num:14,status:"待成团"},
+        {tid:5,rid:5,destination:"重庆3日游",gid:5,guide_name:"陈导",start_date:"2025-08-05",end_date:"2025-08-07",max_num:15,current_num:8,status:"待成团"}
+      ],
+      orders:[
+        {oid:1,cid:1,tid:1,total_price:2980,paid:2980,unpaid:0,status:"正常"},
+        {oid:2,cid:2,tid:1,total_price:2980,paid:2980,unpaid:0,status:"正常"},
+        {oid:3,cid:3,tid:2,total_price:2680,paid:2680,unpaid:0,status:"正常"},
+        {oid:4,cid:4,tid:2,total_price:2680,paid:1000,unpaid:1680,status:"正常"},
+        {oid:5,cid:5,tid:3,total_price:3280,paid:3280,unpaid:0,status:"正常"},
+        {oid:6,cid:6,tid:4,total_price:2480,paid:2480,unpaid:0,status:"正常"}
+      ],
+      costs:[
+        {cost_id:1,tid:1,local_fee:10000,guide_subsidy:2000,insurance:1500},
+        {cost_id:2,tid:2,local_fee:8000,guide_subsidy:1800,insurance:1200},
+        {cost_id:3,tid:3,local_fee:12000,guide_subsidy:2200,insurance:1800},
+        {cost_id:4,tid:4,local_fee:7000,guide_subsidy:1500,insurance:1000},
+        {cost_id:5,tid:5,local_fee:5000,guide_subsidy:1200,insurance:800}
+      ]
+    };
+    let state=load();
+    let session=JSON.parse(localStorage.getItem("travel_session")||"null");
+    const menus={
+      "管理员":["home","customer","route","guide","group","order","cost","report","ai"],
+      "销售":["home","customer","order","ai"],
+      "计调":["home","group","route","guide","ai"],
+      "财务":["home","order","cost","report","ai"],
+      "导游":["home","group","ai"]
+    };
+    const names={home:"首页",customer:"客户管理",route:"线路管理",guide:"导游管理",group:"团队管理",order:"订单管理",cost:"费用利润",report:"统计报表",ai:"拾光旅答"};
+    function load(){return JSON.parse(localStorage.getItem("travel_data")||"null")||structuredClone(seed)}
+    function save(){localStorage.setItem("travel_data",JSON.stringify(state))}
+    function resetData(){if(confirm("恢复示例数据会清空当前浏览器中的修改，确定继续吗？")){state=structuredClone(seed);save();render(currentPage||"home")}}
+    function nextId(list,key){return Math.max(0,...list.map(x=>Number(x[key])||0))+1}
+    function esc(v){return String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]))}
+    function login(user){session=user;localStorage.setItem("travel_session",JSON.stringify(user));document.getElementById("login").style.display="none";document.getElementById("app").style.display="block";buildNav();render("home")}
+    function logout(){localStorage.removeItem("travel_session");location.reload()}
+    document.getElementById("loginForm").addEventListener("submit",e=>{
+      e.preventDefault();
+      const u=users.find(x=>x.username===username.value.trim()&&x.password===password.value);
+      if(!u){loginError.style.display="block";return}
+      login({username:u.username,role:u.role});
+    });
+    let currentPage="home";
+    function buildNav(){
+      roleLabel.textContent=`${session.role}：${session.username}`;
+      nav.innerHTML=menus[session.role].map(p=>`<li><button id="nav-${p}" onclick="render('${p}')">${names[p]}</button></li>`).join("");
+    }
+    function render(page){
+      currentPage=page; title.textContent=names[page];
+      document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+      const active=document.getElementById(`nav-${page}`); if(active) active.classList.add("active");
+      view.innerHTML=views[page]();
+    }
+    function statusTag(s){return `<span class="tag ${s==="正常"||s==="启用"||s==="已成团"?"":"warn"}">${esc(s)}</span>`}
+    function customerName(cid){return state.customers.find(c=>c.cid==cid)?.name||"未知客户"}
+    function groupName(tid){return state.groups.find(g=>g.tid==tid)?.destination||"未知团队"}
+    function groupById(tid){return state.groups.find(g=>g.tid==tid)}
+    function routeById(rid){return state.routes.find(r=>r.rid==rid)}
+    function guideById(gid){return state.guides.find(g=>g.gid==gid)}
+    function costRows(){return state.costs.map(c=>{const income=state.orders.filter(o=>o.tid==c.tid&&o.status==="正常").reduce((s,o)=>s+Number(o.total_price),0);return {...c,income,profit:income-c.local_fee-c.guide_subsidy-c.insurance,destination:groupName(c.tid)}})}
+    const views={
+      home(){
+        const income=state.orders.filter(o=>o.status==="正常").reduce((s,o)=>s+Number(o.total_price),0);
+        return `<div class="grid">
+          <div class="stat"><span>客户数</span><strong>${state.customers.length}</strong></div>
+          <div class="stat"><span>线路数</span><strong>${state.routes.length}</strong></div>
+          <div class="stat"><span>团队数</span><strong>${state.groups.length}</strong></div>
+          <div class="stat"><span>订单收入</span><strong>${income.toLocaleString()}</strong></div>
+        </div><div class="panel"><h2>欢迎 ${esc(session.role)}</h2><p style="margin-top:12px;color:#64748b">请使用左侧菜单操作。当前时间：${new Date().toLocaleString()}</p></div>`;
+      },
+      customer(){
+        return form("addCustomer",["姓名","身份证","电话","紧急联系人","偏好"],["name","id_card","phone","emergency","preference"])+table(["ID","姓名","身份证","电话","紧急联系人","偏好","操作"],state.customers.map(c=>[c.cid,c.name,c.id_card,c.phone,c.emergency,c.preference,`<button class="btn danger" onclick="del('customers','cid',${c.cid})">删除</button>`]));
+      },
+      route(){
+        return form("addRoute",["目的地","天数","景点","成人价","儿童价","状态"],["destination","days","spots","price_adult","price_child","status"],["text","number","text","number","number","text"])+table(["ID","目的地","天数","景点","成人价","儿童价","状态","操作"],state.routes.map(r=>[r.rid,r.destination,r.days,r.spots,r.price_adult,r.price_child,statusTag(r.status),`<button class="btn danger" onclick="del('routes','rid',${r.rid})">删除</button>`]));
+      },
+      guide(){
+        return form("addGuide",["姓名","电话","经验","带团记录"],["name","phone","experience","team_records"])+table(["ID","姓名","电话","经验","带团记录","操作"],state.guides.map(g=>[g.gid,g.name,g.phone,g.experience,g.team_records,`<button class="btn danger" onclick="del('guides','gid',${g.gid})">删除</button>`]));
+      },
+      group(){
+        return groupForm()+table(["ID","线路","出发日期","返回日期","导游","人数","状态","操作"],state.groups.map(g=>[g.tid,g.destination,g.start_date,g.end_date,g.guide_name,`${g.current_num}/${g.max_num}`,statusTag(g.status),`<button class="btn warning" onclick="cancelGroup(${g.tid})">取消</button><button class="btn danger" onclick="del('groups','tid',${g.tid})">删除</button>`]));
+      },
+      order(){
+        return orderForm()+table(["ID","客户","线路","总价","已付","未付","状态","操作"],state.orders.map(o=>[o.oid,customerName(o.cid),groupName(o.tid),o.total_price,o.paid,o.unpaid,statusTag(o.status),o.status==="正常"?`<button class="btn warning" onclick="refund(${o.oid})">退团</button><button class="btn danger" onclick="delOrder(${o.oid})">删除</button>`:`<button class="btn danger" onclick="delOrder(${o.oid})">删除</button>`]));
+      },
+      cost(){
+        return table(["ID","团号","线路","收入","地接费","导游补贴","保险","利润"],costRows().map(c=>[c.cost_id,c.tid,c.destination,c.income,c.local_fee,c.guide_subsidy,c.insurance,c.profit]));
+      },
+      report(){
+        const monthly={}; state.groups.forEach(g=>{const m=(g.start_date||"").slice(0,7); monthly[m]=(monthly[m]||0)+1});
+        const hot=state.groups.map(g=>({name:g.destination,count:state.orders.filter(o=>o.tid==g.tid).length})).sort((a,b)=>b.count-a.count);
+        return `<div class="charts"><div class="panel"><h2>月度出团统计</h2>${Object.entries(monthly).map(([m,c])=>bar(m,c,5)).join("")}</div><div class="panel"><h2>线路热度排行</h2>${hot.map(h=>bar(h.name,h.count,6)).join("")}</div></div>`;
+      },
+      ai(){
+        return `<div class="panel"><div class="row"><input id="question" placeholder="请输入问题，例如：热门线路有哪些？本月收入是多少？"><button class="btn" onclick="askAi()">发送</button></div></div><div class="panel ai-answer" id="answer">欢迎使用拾光旅答，请输入你的问题。</div>`;
+      }
+    };
+    function table(head,rows){return `<table><thead><tr>${head.map(h=>`<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table>`}
+    function form(fn,labels,names,types=[]){return `<div class="panel"><form onsubmit="${fn}(event)"><div class="row">${names.map((n,i)=>`<input name="${n}" type="${types[i]||"text"}" placeholder="${labels[i]}" ${i<3?"required":""}>`).join("")}</div><br><button class="btn">添加</button></form></div>`}
+    function groupForm(){return `<div class="panel"><form onsubmit="addGroup(event)"><div class="row"><select name="rid">${state.routes.map(r=>`<option value="${r.rid}">${r.rid} - ${r.destination}</option>`).join("")}</select><select name="gid">${state.guides.map(g=>`<option value="${g.gid}">${g.gid} - ${g.name}</option>`).join("")}</select><input name="start_date" type="date" required><input name="end_date" type="date" required><input name="max_num" type="number" min="1" placeholder="最大人数" required><input name="status" value="待成团"></div><br><button class="btn">添加</button></form></div>`}
+    function orderForm(){return `<div class="panel"><form onsubmit="addOrder(event)"><div class="row"><select name="cid">${state.customers.map(c=>`<option value="${c.cid}">${c.cid} - ${c.name}</option>`).join("")}</select><select name="tid">${state.groups.map(g=>`<option value="${g.tid}">${g.tid} - ${g.destination}</option>`).join("")}</select><input name="total_price" type="number" placeholder="总价" required><input name="paid" type="number" placeholder="已付" required><input name="unpaid" type="number" placeholder="未付" required></div><br><button class="btn">添加</button></form></div>`}
+    function bar(label,value,max){return `<p style="margin-top:14px">${esc(label)}：${value}</p><div class="bar"><span style="width:${Math.min(100,value/max*100)}%"></span></div>`}
+    function fields(e){return Object.fromEntries(new FormData(e.target).entries())}
+    function addCustomer(e){e.preventDefault();state.customers.unshift({cid:nextId(state.customers,"cid"),...fields(e)});save();render("customer")}
+    function addRoute(e){e.preventDefault();state.routes.unshift({rid:nextId(state.routes,"rid"),...fields(e)});save();render("route")}
+    function addGuide(e){e.preventDefault();state.guides.unshift({gid:nextId(state.guides,"gid"),...fields(e)});save();render("guide")}
+    function addGroup(e){e.preventDefault();const d=fields(e),r=routeById(d.rid),g=guideById(d.gid);state.groups.unshift({tid:nextId(state.groups,"tid"),rid:Number(d.rid),destination:r.destination,gid:Number(d.gid),guide_name:g.name,start_date:d.start_date,end_date:d.end_date,max_num:Number(d.max_num),current_num:0,status:d.status||"待成团"});state.costs.unshift({cost_id:nextId(state.costs,"cost_id"),tid:nextId(state.groups,"tid")-1,local_fee:0,guide_subsidy:0,insurance:0});save();render("group")}
+    function addOrder(e){e.preventDefault();const d=fields(e),g=groupById(d.tid);if(g.current_num>=g.max_num){alert("团队已满");return}state.orders.unshift({oid:nextId(state.orders,"oid"),cid:Number(d.cid),tid:Number(d.tid),total_price:Number(d.total_price),paid:Number(d.paid),unpaid:Number(d.unpaid),status:"正常"});g.current_num++;save();render("order")}
+    function del(list,key,id){if(confirm("确定删除吗？")){state[list]=state[list].filter(x=>x[key]!==id);save();render(currentPage)}}
+    function delOrder(id){const o=state.orders.find(x=>x.oid===id);if(o&&o.status==="正常"){const g=groupById(o.tid);if(g)g.current_num=Math.max(0,g.current_num-1)}state.orders=state.orders.filter(x=>x.oid!==id);save();render("order")}
+    function refund(id){const o=state.orders.find(x=>x.oid===id);if(!o)return;o.status="已取消";o.paid=Math.round(o.paid*.8);o.unpaid=0;const g=groupById(o.tid);if(g)g.current_num=Math.max(0,g.current_num-1);save();render("order")}
+    function cancelGroup(id){const g=groupById(id);if(!g)return;g.status="已取消";state.orders.filter(o=>o.tid===id&&o.status==="正常").forEach(o=>{o.status="已取消";o.paid=Math.round(o.paid*.8);o.unpaid=0});save();render("group")}
+    function askAi(){const q=question.value.trim();const income=state.orders.filter(o=>o.status==="正常").reduce((s,o)=>s+Number(o.total_price),0);answer.textContent=q.includes("收入")||q.includes("利润")?`当前正常订单收入为 ${income.toLocaleString()} 元。`:q.includes("热门")||q.includes("线路")?"热门线路包括北京5日游、云南6日游、三亚5日游，可根据团队人数和订单量优先推荐。":"已收到问题。静态演示版提供规则化答复，完整 AI 问答可在 Flask 后端版本中接入。"}
+    if(session) login(session);
+  </script>
+</body>
+</html>
