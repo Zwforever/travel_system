@@ -1,0 +1,222 @@
+DROP DATABASE IF EXISTS travel;
+CREATE DATABASE IF NOT EXISTS travel CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE travel;
+
+-- 客户表
+CREATE TABLE customer (
+    cid INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(20) NOT NULL,
+    id_card VARCHAR(18),
+    phone VARCHAR(11),
+    emergency VARCHAR(20),
+    preference VARCHAR(100)
+);
+
+-- 线路表
+CREATE TABLE route (
+    rid INT PRIMARY KEY AUTO_INCREMENT,
+    destination VARCHAR(50) NOT NULL,
+    days INT,
+    spots TEXT,
+    price_adult DECIMAL(10,2),
+    price_child DECIMAL(10,2),
+    status VARCHAR(10) DEFAULT '启用'
+);
+
+-- 导游表
+CREATE TABLE guide (
+    gid INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(20) NOT NULL,
+    phone VARCHAR(11),
+    experience TEXT,
+    team_records TEXT COMMENT '所带团队记录'
+);
+
+-- 团队表
+CREATE TABLE tour_group (
+    tid INT PRIMARY KEY AUTO_INCREMENT,
+    rid INT,
+    destination VARCHAR(50) NOT NULL,
+    gid INT,
+    guide_name VARCHAR(20) NOT NULL,
+    start_date DATE,
+    end_date DATE,
+    max_num INT,
+    current_num INT DEFAULT 0,
+    status VARCHAR(10) DEFAULT '待成团',
+    FOREIGN KEY (rid) REFERENCES route(rid),
+    FOREIGN KEY (gid) REFERENCES guide(gid)
+);
+
+-- 订单表
+CREATE TABLE orders (
+    oid INT PRIMARY KEY AUTO_INCREMENT,
+    cid INT,
+    tid INT,
+    total_price DECIMAL(10,2),
+    paid DECIMAL(10,2),
+    unpaid DECIMAL(10,2),
+    status VARCHAR(10) DEFAULT '正常',
+    create_time DATETIME DEFAULT NOW(),
+    FOREIGN KEY (cid) REFERENCES customer(cid),
+    FOREIGN KEY (tid) REFERENCES tour_group(tid)
+);
+
+-- 费用利润表
+CREATE TABLE cost (
+    cost_id INT PRIMARY KEY AUTO_INCREMENT,
+    tid INT,
+    income DECIMAL(10,2) DEFAULT 0,
+    local_fee DECIMAL(10,2) DEFAULT 0,
+    guide_subsidy DECIMAL(10,2) DEFAULT 0,
+    insurance DECIMAL(10,2) DEFAULT 0,
+    profit DECIMAL(10,2) DEFAULT 0,
+    FOREIGN KEY (tid) REFERENCES tour_group(tid)
+);
+
+-- 用户表
+CREATE TABLE user (
+    uid INT PRIMARY KEY AUTO_INCREMENT,
+    username VARCHAR(20) UNIQUE NOT NULL,
+    password VARCHAR(50) NOT NULL,
+    role VARCHAR(10)
+);
+
+-- 索引
+CREATE INDEX idx_customer_phone ON customer(phone);
+CREATE INDEX idx_route_destination ON route(destination);
+CREATE INDEX idx_orders_cid ON orders(cid);
+CREATE INDEX idx_orders_tid ON orders(tid);
+CREATE INDEX idx_tour_group_rid ON tour_group(rid);
+CREATE INDEX idx_tour_group_gid ON tour_group(gid);
+CREATE INDEX idx_orders_status ON orders(status);
+CREATE INDEX idx_tour_group_date ON tour_group(start_date);
+
+-- 插入数据
+INSERT INTO user (username,password,role) VALUES
+('admin','123456','管理员'),('sale01','123456','销售'),('plan01','123456','计调'),('finance01','123456','财务'),('guide01','123456','导游');
+
+INSERT INTO route (destination,days,spots,price_adult,price_child,status) VALUES
+('北京5日游',5,'故宫/长城/颐和园/天坛/天安门',2980,1980,'启用'),
+('上海4日游',4,'外滩/迪士尼/东方明珠/城隍庙',2680,1680,'启用'),
+('西安5日游',5,'兵马俑/华清宫/大雁塔/城墙',3280,2280,'启用'),
+('成都4日游',4,'熊猫基地/宽窄巷子/都江堰/武侯祠',2480,1480,'启用'),
+('重庆3日游',3,'洪崖洞/解放碑/磁器口/长江索道',1880,980,'启用'),
+('云南6日游',6,'丽江/大理/洱海/玉龙雪山',4680,3280,'启用'),
+('桂林4日游',4,'漓江/象鼻山/阳朔/西街',2380,1380,'启用'),
+('厦门4日游',4,'鼓浪屿/曾厝垵/沙坡尾/环岛路',2180,1180,'启用'),
+('三亚5日游',5,'亚龙湾/天涯海角/蜈支洲岛/椰梦长廊',3880,2680,'启用'),
+('张家界4日游',4,'天门山/森林公园/玻璃栈道/芙蓉镇',2780,1780,'启用');
+
+INSERT INTO guide (name,phone,experience,team_records) VALUES
+('张导','13800138000','5年经验，擅长历史文化线路','1:北京5日游,9:三亚5日游'),
+('李导','13800138001','4年经验，擅长山水自然线路','2:上海4日游,10:张家界4日游'),
+('王导','13800138002','6年经验，擅长亲子休闲线路','3:西安5日游'),
+('刘导','13800138003','3年经验，擅长红色研学线路','4:成都4日游'),
+('陈导','13800138004','7年经验，擅长出境线路','5:重庆3日游'),
+('杨导','13800138005','2年经验，新导游，服务热情','6:云南6日游'),
+('黄导','13800138006','5年经验，擅长美食主题线路','7:桂林4日游'),
+('周导','13800138007','4年经验，擅长摄影主题线路','8:厦门4日游');
+
+INSERT INTO customer (name,id_card,phone,emergency,preference) VALUES
+('小明','110101199003074567','13900139000','父亲','喜欢历史'),('小红','110101199205124589','13900139001','母亲','喜欢自然风光'),
+('小刚','110101198810234512','13900139002','妻子','喜欢美食'),('小丽','110101199507184534','13900139003','丈夫','喜欢摄影'),
+('小华','110101199312054556','13900139004','姐姐','喜欢亲子游'),('小芳','110101199109144578','13900139005','弟弟','喜欢海边'),
+('小强','110101198904214590','13900139006','同事','喜欢登山'),('小敏','110101199406094523','13900139007','朋友','喜欢古镇'),
+('小涛','110101199601304545','13900139008','父母','喜欢主题乐园'),('小琳','110101199708154567','13900139009','家人','喜欢温泉度假'),
+('张伟','110101198702101234','13812345678','配偶','历史文化'),('李娜','110101199011225678','13812345679','父母','山水风光'),
+('王强','110101198507098765','13812345680','家人','城市观光'),('刘芳','110101199209304321','13812345681','丈夫','亲子游玩'),
+('陈明','110101198905187654','13812345682','同事','美食之旅'),('赵静','110101199503122345','13812345683','朋友','摄影采风'),
+('吴浩','110101199310056789','13812345684','家人','海边度假'),('郑琪','110101199106259876','13812345685','父母','红色研学'),
+('钱磊','110101198804153456','13812345686','妻子','休闲度假'),('孙悦','110101199402285432','13812345687','家人','探险体验');
+
+INSERT INTO tour_group (rid,destination,gid,guide_name,start_date,end_date,max_num,current_num,status) VALUES
+(1,'北京5日游',1,'张导','2025-10-01','2025-10-05',20,15,'已成团'),
+(2,'上海4日游',2,'李导','2025-12-02','2025-12-05',18,12,'已成团'),
+(3,'西安5日游',3,'王导','2025-07-03','2025-07-07',22,22,'已成团'),
+(4,'成都4日游',4,'刘导','2025-08-04','2025-08-07',16,14,'待成团'),
+(5,'重庆3日游',5,'陈导','2025-08-05','2025-08-07',15,8,'待成团'),
+(6,'云南6日游',6,'杨导','2025-03-06','2025-03-11',25,22,'已成团'),
+(7,'桂林4日游',7,'黄导','2025-02-07','2025-02-10',19,14,'已成团'),
+(8,'厦门4日游',8,'周导','2025-01-08','2025-01-11',17,5,'待成团'),
+(9,'三亚5日游',1,'张导','2025-06-09','2025-06-13',30,29,'已成团'),
+(10,'张家界4日游',2,'李导','2025-07-10','2025-07-13',20,11,'待成团');
+
+INSERT INTO orders (cid,tid,total_price,paid,unpaid,status) VALUES
+(1,1,2980,2980,0,'正常'),(2,1,2980,2980,0,'正常'),(3,2,2680,2680,0,'正常'),(4,2,2680,1000,1680,'正常'),
+(5,3,3280,3280,0,'正常'),(6,3,3280,3280,0,'正常'),(7,3,3280,2000,1280,'正常'),(8,4,2480,2480,0,'正常'),
+(9,5,1880,1880,0,'正常'),(10,6,4680,4680,0,'正常'),(11,6,4680,4680,0,'正常'),(12,7,2380,2380,0,'正常'),
+(13,8,2180,2180,0,'正常'),(14,9,3880,3880,0,'正常'),(15,9,3880,3880,0,'正常'),(16,10,2780,2780,0,'正常'),
+(17,1,2980,2980,0,'正常'),(18,1,2980,2980,0,'正常'),(19,2,2680,2680,0,'正常'),(20,2,2680,2680,0,'正常'),
+(1,3,3280,3280,0,'正常'),(2,4,2480,2480,0,'正常'),(3,5,1880,1880,0,'正常'),(4,6,4680,4680,0,'正常'),
+(5,7,2380,2380,0,'正常'),(6,8,2180,2180,0,'正常'),(7,9,3880,3880,0,'正常'),(8,10,2780,2780,0,'正常'),
+(9,1,1980,1980,0,'正常'),(10,2,1680,1680,0,'正常'),(3,1,2980,2980,0,'正常'),(4,1,2980,2980,0,'正常'),
+(5,2,2680,2680,0,'正常'),(6,2,2680,2680,0,'正常'),(7,3,3280,3280,0,'正常'),(8,3,3280,2000,1280,'正常'),
+(9,4,2480,2480,0,'正常'),(10,4,2480,2480,0,'正常'),(11,5,1880,1880,0,'正常'),(12,5,1880,1880,0,'正常'),
+(13,6,4680,4680,0,'正常'),(14,6,4680,4680,0,'正常'),(15,7,2380,2380,0,'正常'),(16,7,2380,2380,0,'正常'),
+(17,8,2180,2180,0,'正常'),(18,8,2180,2180,0,'正常'),(19,9,3880,3880,0,'正常'),(20,9,3880,3880,0,'正常'),
+(1,10,2780,2780,0,'正常'),(2,10,2780,2780,0,'正常'),(3,3,3280,3280,0,'正常'),(4,6,4680,4680,0,'正常'),
+(5,9,3880,3880,0,'正常'),(6,1,2980,2980,0,'正常'),(7,2,2680,2680,0,'正常'),(8,5,1880,1880,0,'正常'),
+(9,7,2380,2380,0,'正常'),(10,8,2180,2180,0,'正常'),(11,1,2980,2980,0,'正常'),(12,2,2680,2680,0,'正常');
+
+INSERT INTO cost (tid,local_fee,guide_subsidy,insurance) VALUES
+(1,10000,2000,1500),(2,8000,1800,1200),(3,12000,2200,1800),(4,7000,1500,1000),
+(5,5000,1200,800),(6,18000,3000,2500),(7,9000,1600,1300),(8,6000,1300,900),
+(9,15000,2500,2000),(10,8500,1700,1100);
+
+-- 关闭安全更新（解决报错）
+SET SQL_SAFE_UPDATES = 0;
+
+-- 初始化收入
+UPDATE cost c
+JOIN (
+    SELECT tid, IFNULL(SUM(total_price),0) AS total_income
+    FROM orders
+    GROUP BY tid
+) o ON c.tid = o.tid
+SET c.income = o.total_income;
+
+-- 初始化利润
+UPDATE cost
+SET profit = income - local_fee - guide_subsidy - insurance;
+
+-- 恢复安全更新
+SET SQL_SAFE_UPDATES = 1;
+
+-- 触发器1：新增订单自动加收入
+DELIMITER //
+CREATE TRIGGER trig_order_insert
+AFTER INSERT ON orders
+FOR EACH ROW
+BEGIN
+    UPDATE cost SET income = income + NEW.total_price WHERE tid = NEW.tid;
+    UPDATE cost SET profit = income - local_fee - guide_subsidy - insurance WHERE tid = NEW.tid;
+END //
+DELIMITER ;
+
+-- 触发器2：退团自动减收入
+DELIMITER //
+CREATE TRIGGER trig_order_update
+AFTER UPDATE ON orders
+FOR EACH ROW
+BEGIN
+    IF OLD.status = '正常' AND NEW.status = '已取消' THEN
+        UPDATE cost SET income = income - OLD.total_price WHERE tid = NEW.tid;
+        UPDATE cost SET profit = income - local_fee - guide_subsidy - insurance WHERE tid = NEW.tid;
+    END IF;
+END //
+DELIMITER ;
+
+-- 触发器3：新增订单自动更新团队人数
+DELIMITER //
+CREATE TRIGGER auto_update_num AFTER INSERT ON orders
+FOR EACH ROW
+BEGIN
+    UPDATE tour_group SET current_num = current_num + 1 WHERE tid = NEW.tid;
+END //
+DELIMITER ;
+
+-- 视图
+CREATE VIEW v_tour_detail AS
+SELECT tid AS 编号,destination AS 线路,start_date AS 出发日期,end_date AS 返回日期,guide_name AS 导游,max_num AS 总人数,status AS 状态
+FROM tour_group;

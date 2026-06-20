@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>旅行社团队管理系统</title>
+    <style>
+        *{
+            margin:0;
+            padding:0;
+            box-sizing:border-box;
+            font-family:"Microsoft YaHei", "微软雅黑", sans-serif;
+        }
+        body{
+            background:#f5f7fa;
+            color:#333;
+            line-height:1.6;
+        }
+        
+        /* 登录页核心样式：双层结构（仅玻璃外层+表单内层） */
+        .login-page{
+            width:100vw;
+            height:100vh;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            background-image: url("https://images.unsplash.com/photo-1507525428034-b723cf961d3e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1920&q=80");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+        }
+        /* 背景提亮：轻微遮罩不影响玻璃质感 */
+        .login-page::before{
+            content: "";
+            position: absolute;
+            top:0;
+            left:0;
+            width:100%;
+            height:100%;
+            background: rgba(255, 255, 255, 0.05); 
+            z-index: 1;
+        }
+
+        /* 外层大框：强化玻璃质感（更透+更强模糊） */
+        .login-outer{
+            position: relative;
+            z-index: 2;
+            width: 650px; /* 外层宽度 */
+            padding: 40px;
+            /* 强化玻璃感核心样式 */
+            background: rgba(255, 255, 255, 0.12); /* 更透的白色（12%透明度） */
+            backdrop-filter: blur(20px); /* 更强的模糊效果 */
+            -webkit-backdrop-filter: blur(20px); /* 兼容webkit */
+            border: 1px solid rgba(255, 255, 255, 0.3); /* 更通透的边框 */
+            border-radius: 20px; /* 更圆润的边角 */
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08); /* 柔和阴影 */
+        }
+
+        /* 表单区域：无额外白底框，直接在玻璃框内展示 */
+        .login-logo{
+            font-size: 28px;
+            color: #222;
+            font-weight: bold;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+        .login-input-group{
+            width: 100%;
+            margin-bottom: 20px;
+            position: relative;
+        }
+        .login-input{
+            width: 100%;
+            padding: 15px 15px 15px 40px;
+            border: 1px solid rgba(255, 255, 255, 0.6); /* 适配玻璃感的输入框边框 */
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.85); /* 输入框轻微透明，呼应玻璃感 */
+            color: #333;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+        /* 输入框聚焦效果，强化交互 */
+        .login-input:focus{
+            border-color: rgba(37, 99, 235, 0.6);
+            background: rgba(255, 255, 255, 0.95);
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.1);
+        }
+        .login-input::placeholder{
+            color: #666;
+        }
+        .login-icon{
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #555;
+            font-size: 16px;
+        }
+        .login-btn{
+            width: 100%;
+            padding: 15px;
+            background: rgba(37, 99, 235, 0.9); /* 按钮轻微透明，呼应玻璃感 */
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin-bottom: 15px;
+            transition: all 0.3s ease;
+        }
+        .login-btn:hover{
+            background: rgba(37, 99, 235, 1);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.2);
+        }
+        /* 记住密码样式：适配玻璃背景 */
+        .login-options{
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            font-size: 16px;
+            color: #222;
+        }
+        .remember-checkbox{
+            margin-right: 8px;
+            width: 18px;
+            height: 18px;
+            accent-color: #2563eb;
+        }
+        .login-options label{
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+        }
+        .login-options a{
+            color: #2563eb;
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        .login-options a:hover{
+            color: #1d4ed8;
+            text-decoration: underline;
+        }
+        .login-links{
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #333;
+        }
+        .login-links a{
+            color: #2563eb;
+            text-decoration: none;
+        }
+        .login-links a:hover{
+            color: #1d4ed8;
+            text-decoration: underline;
+        }
+        .flash-error{
+            color: #dc2626;
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 14px;
+            width: 100%;
+            background: rgba(220, 38, 38, 0.1);
+            padding: 8px;
+            border-radius: 6px;
+        }
+
+        /* 以下所有样式完全未动 */
+        .layout{
+            display:flex;
+            min-height:100vh;
+        }
+        .sidebar{
+            width:240px;
+            background:#2c3e50;
+            color:#fff;
+            padding:25px 0;
+            box-shadow:2px 0 10px rgba(0,0,0,0.1);
+        }
+        .sidebar h2{
+            text-align:center;
+            padding-bottom:25px;
+            border-bottom:1px solid #4a5568;
+            font-size:20px;
+            margin-bottom:15px;
+        }
+        .sidebar ul{
+            list-style:none;
+        }
+        .sidebar li{
+            padding:15px 25px;
+            transition:0.2s;
+        }
+        .sidebar li a{
+            color:#e2e8f0;
+            text-decoration:none;
+            display:block;
+            font-size:15px;
+        }
+        .sidebar li:hover{
+            background:#34495e;
+            padding-left:30px;
+        }
+        .content{
+            flex:1;
+            padding:35px;
+            background:#f8fafc;
+        }
+        .content h1{
+            margin-bottom:25px;
+            color:#2d3748;
+            font-size:26px;
+            font-weight:600;
+            border-left:5px solid #4299e1;
+            padding-left:15px;
+        }
+
+        table{
+            width:100%;
+            background:#fff;
+            border-radius:12px;
+            overflow:hidden;
+            box-shadow:0 3px 15px rgba(0,0,0,0.05);
+            border-collapse:collapse;
+            margin-bottom:25px;
+        }
+        th{
+            background:#4299e1;
+            color:#fff;
+            padding:15px;
+            text-align:left;
+            font-weight:500;
+            font-size:15px;
+        }
+        td{
+            padding:15px;
+            border-bottom:1px solid #f1f5f9;
+            font-size:14px;
+        }
+        tr:hover{
+            background:#f7fafc;
+        }
+
+        form{
+            background:#fff;
+            padding:25px;
+            border-radius:12px;
+            box-shadow:0 3px 15px rgba(0,0,0,0.05);
+            margin-bottom:25px;
+        }
+        form input{
+            width:100%;
+            padding:12px;
+            margin:10px 0 18px;
+            border:1px solid #e2e8f0;
+            border-radius:8px;
+            font-size:14px;
+        }
+        form input:focus{
+            outline:none;
+            border-color:#4299e1;
+        }
+        button{
+            background:#4299e1;
+            color:#fff;
+            border:none;
+            padding:10px 20px;
+            border-radius:8px;
+            cursor:pointer;
+            transition:0.2s;
+            font-size:14px;
+        }
+        button:hover{
+            background:#3182ce;
+        }
+        .btn-danger{
+            background:#e53e3e;
+            padding:6px 12px;
+            font-size:13px;
+            text-decoration:none;
+            color:#fff;
+            border-radius:6px;
+            display:inline-block;
+        }
+        .btn-danger:hover{
+            background:#c53030;
+        }
+        .btn-warning{
+            background:#faad14;
+            padding:6px 12px;
+            font-size:13px;
+            text-decoration:none;
+            color:#fff;
+            border-radius:6px;
+            display:inline-block;
+            margin:0 5px;
+        }
+        .btn-warning:hover{
+            background:#d48806;
+        }
+        .btn-normal{
+            background:#4299e1;
+            padding:6px 12px;
+            font-size:13px;
+            text-decoration:none;
+            color:#fff;
+            border-radius:6px;
+            display:inline-block;
+            margin:0 5px;
+        }
+        .btn-normal:hover{
+            background:#3182ce;
+        }
+
+        .pagination{
+            margin:25px 0;
+            display:flex;
+            align-items:center;
+            gap:12px;
+        }
+        .pagination a{
+            background:#fff;
+            padding:10px 15px;
+            border:1px solid #e2e8f0;
+            border-radius:8px;
+            text-decoration:none;
+            color:#4299e1;
+            transition:0.2s;
+        }
+        .pagination a:hover{
+            background:#4299e1;
+            color:#fff;
+            border-color:#4299e1;
+        }
+
+        .num-status{
+            padding:5px 10px;
+            border-radius:6px;
+            color:#fff;
+            font-size:13px;
+            font-weight:500;
+        }
+        .low{background:#52c41a}
+        .medium{background:#faad14}
+        .high{background:#8b5cf6}
+        .full{background:#e53e3e}
+
+        .chart-box{
+            background:#fff;
+            padding:25px;
+            border-radius:12px;
+            box-shadow:0 3px 15px rgba(0,0,0,0.05);
+            margin-bottom:25px;
+        }
+        .chart{
+            width:100%;
+            height:400px;
+        }
+
+        .float-group{
+            position:fixed;
+            right:25px;
+            bottom:25px;
+            display:flex;
+            flex-direction:column;
+            gap:12px;
+            z-index:999;
+        }
+        .float-btn{
+            width:55px;
+            height:55px;
+            border-radius:50%;
+            background:#fff;
+            box-shadow:0 5px 15px rgba(0,0,0,0.1);
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            cursor:pointer;
+            font-size:20px;
+            transition:0.2s;
+        }
+        .float-btn:hover{
+            transform:scale(1.08);
+        }
+        .robot{
+            background:#4299e1;
+            color:#fff;
+        }
+
+        .answer{
+            background:#fff;
+            padding:25px;
+            border-radius:12px;
+            margin-top:20px;
+            box-shadow:0 3px 15px rgba(0,0,0,0.05);
+            font-size:15px;
+            line-height:1.7;
+            border-left:5px solid #4299e1;
+        }
+
+        .success-msg{
+            color:#22c55e;
+            background:#f0fdf4;
+            padding:12px 15px;
+            border-radius:8px;
+            margin-bottom:20px;
+            border-left:4px solid #22c55e;
+        }
+        .error-msg{
+            color:#e53e3e;
+            background:#fef2f2;
+            padding:12px 15px;
+            border-radius:8px;
+            margin-bottom:20px;
+            border-left:4px solid #e53e3e;
+        }
+        .form-tip{
+            color:#666;
+            font-size:12px;
+            margin:-10px 0 15px 0;
+            font-style:italic;
+        }
+        .status-cancel{
+            color:#e53e3e;
+            font-weight:500;
+        }
+        .status-normal{
+            color:#52c41a;
+            font-weight:500;
+        }
+    </style>
+    <link rel="stylesheet" href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+
+{% if page == 'login' %}
+<div class="login-page">
+    <!-- 仅保留外层玻璃框，无中间多余白底框 -->
+    <div class="login-outer">
+        <!-- 直接在玻璃框内放登录表单 -->
+        <div class="login-logo">旅行社管理系统</div>
+        
+        <form action="/check_login" method="post">
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}<p class="flash-error">{{ messages[0] }}</p>{% endif %}
+            {% endwith %}
+            
+            <div class="login-input-group">
+                <i class="fas fa-user login-icon"></i>
+                <input class="login-input" name="username" required placeholder="用户名">
+            </div>
+            
+            <div class="login-input-group">
+                <i class="fas fa-lock login-icon"></i>
+                <input class="login-input" type="password" name="password" required placeholder="密码">
+            </div>
+            
+            <div class="login-options">
+                <label>
+                    <input type="checkbox" class="remember-checkbox"> 记住密码
+                </label>
+                <a href="javascript:void(0)">忘记密码</a>
+            </div>
+            
+            <button type="submit" class="login-btn">登录</button>
+            
+            <div class="login-links">
+                <a href="javascript:void(0)">创建账号</a>
+                <a href="javascript:void(0)">其他帮助</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% else %}
+
+<!-- 以下所有代码完全未动 -->
+<div class="layout">
+    <div class="sidebar">
+        <h2>旅行社管理系统</h2>
+        <ul>
+            {% if role == '管理员' %}
+            <li><a href="/customer/1">客户管理</a></li>
+            <li><a href="/route">线路管理</a></li>
+            <li><a href="/guide">导游管理</a></li>
+            <li><a href="/group">团队管理</a></li>
+            <li><a href="/order">订单管理</a></li>
+            <li><a href="/cost">费用利润</a></li>
+            <li><a href="/report">统计报表</a></li>
+            {% endif %}
+            {% if role == '销售' %}
+            <li><a href="/customer/1">客户管理</a></li>
+            <li><a href="/order">订单管理</a></li>
+            <li><a href="/ai_chat?role=销售">拾光旅答</a></li>
+            {% endif %}
+            {% if role == '计调' %}
+            <li><a href="/group">团队管理</a></li>
+            <li><a href="/route">线路管理</a></li>
+            <li><a href="/guide">导游管理</a></li>
+            <li><a href="/ai_chat?role=计调">拾光旅答</a></li>
+            {% endif %}
+            {% if role == '财务' %}
+            <li><a href="/order">订单管理</a></li>
+            <li><a href="/cost">费用利润</a></li>
+            <li><a href="/report">统计报表</a></li>
+            <li><a href="/ai_chat?role=财务">拾光旅答</a></li>
+            {% endif %}
+            {% if role == '导游' %}
+            <li><a href="/group">团队管理</a></li>
+            <li><a href="/ai_chat?role=导游">拾光旅答</a></li>
+            {% endif %}
+            <li><a href="/logout">退出登录</a></li>
+        </ul>
+    </div>
+
+    <div class="content">
+        {% if page == 'index' %}
+        <h1>首页</h1>
+        <div style="background:#fff;padding:25px;border-radius:12px;box-shadow:0 3px 15px rgba(0,0,0,0.05)">
+            <h3>欢迎 {{ role }}，请使用左侧菜单操作</h3>
+            <p style="margin-top:15px;color:#666">当前系统时间：{{ now.strftime('%Y-%m-%d %H:%M:%S') }}</p>
+        </div>
+
+        {% elif page == 'ai_chat' %}
+        <h1>拾光旅答</h1>
+        <form method="post">
+            请输入问题：<input type="text" name="question" value="{{question}}" style="width:600px" placeholder="例如：热门线路有哪些？本月收入是多少？">
+            <button>发送</button>
+        </form>
+        {% if reply %}
+        <div class="answer">{{ reply }}</div>
+        {% endif %}
+
+        {% elif page == 'customer' %}
+        <h1>客户管理</h1>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for msg in messages %}
+                    {% if '失败' in msg or '无法' in msg or '必填' in msg %}
+                    <div class="error-msg">{{ msg }}</div>
+                    {% else %}
+                    <div class="success-msg">{{ msg }}</div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <table>
+            <tr><th>ID</th><th>姓名</th><th>身份证</th><th>电话</th><th>紧急联系人</th><th>偏好</th><th>操作</th></tr>
+            {% for c in customers %}
+            <tr>
+                <td>{{c.cid}}</td><td>{{c.name}}</td><td>{{c.id_card}}</td><td>{{c.phone}}</td><td>{{c.emergency}}</td><td>{{c.preference}}</td>
+                <td><a href="/delete_customer/{{c.cid}}" class="btn-danger" onclick="return confirm('确定删除该客户吗？删除后无法恢复！')">删除</a></td>
+            </tr>
+            {% endfor %}
+        </table>
+        <h3>添加客户</h3>
+        <form action="/add_customer" method="post">
+            姓名：<input name="name" placeholder="请输入客户姓名" required><br>
+            身份证：<input name="id_card" placeholder="请输入18位身份证号" required><br>
+            电话：<input name="phone" placeholder="请输入联系电话" required><br>
+            紧急联系人：<input name="emergency" placeholder="请输入紧急联系人及电话"><br>
+            偏好：<input name="preference" placeholder="请输入旅游偏好（如：海边、古镇、登山）"><br>
+            <button>添加</button>
+        </form>
+        <div class="pagination">
+            {% if page_num>1 %}<a href="/customer/{{page_num-1}}">上一页</a>{% endif %}
+            第 {{page_num}} / {{total_pages}} 页
+            {% if page_num < total_pages %}<a href="/customer/{{page_num+1}}">下一页</a>{% endif %}
+        </div>
+
+        {% elif page == 'route' %}
+        <h1>线路管理</h1>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for msg in messages %}
+                    {% if '失败' in msg or '无法' in msg or '必填' in msg %}
+                    <div class="error-msg">{{ msg }}</div>
+                    {% else %}
+                    <div class="success-msg">{{ msg }}</div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <table>
+            <tr><th>ID</th><th>目的地</th><th>天数</th><th>景点</th><th>成人价</th><th>儿童价</th><th>状态</th><th>操作</th></tr>
+            {% for r in routes %}
+            <tr>
+                <td>{{r.rid}}</td><td>{{r.destination}}</td><td>{{r.days}}</td><td>{{r.spots}}</td><td>{{r.price_adult}}</td><td>{{r.price_child}}</td>
+                <td>{% if r.status == '正常' %}<span class="status-normal">{{r.status}}</span>{% else %}<span class="status-cancel">{{r.status}}</span>{% endif %}</td>
+                <td><a href="/delete_route/{{r.rid}}" class="btn-danger" onclick="return confirm('确定删除该线路吗？删除后无法恢复！')">删除</a></td>
+            </tr>
+            {% endfor %}
+        </table>
+        <form action="/add_route" method="post">
+            目的地：<input name="destination" placeholder="如：三亚、北京、云南" required><br>
+            天数：<input name="days" placeholder="如：5、7、10" type="number" min="1" required><br>
+            景点：<input name="spots" placeholder="请输入主要景点，用逗号分隔"><br>
+            成人价：<input name="price_adult" placeholder="请输入成人价格" type="number" step="0.01" min="0" required><br>
+            儿童价：<input name="price_child" placeholder="请输入儿童价格" type="number" step="0.01" min="0" required><br>
+            状态：<input name="status" placeholder="正常/暂停" value="正常" required><br>
+            <button>添加</button>
+        </form>
+
+        {% elif page == 'guide' %}
+        <h1>导游管理</h1>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for msg in messages %}
+                    {% if '失败' in msg or '无法' in msg or '必填' in msg %}
+                    <div class="error-msg">{{ msg }}</div>
+                    {% else %}
+                    <div class="success-msg">{{ msg }}</div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <table>
+            <tr><th>ID</th><th>姓名</th><th>电话</th><th>经验</th><th>带团记录</th><th>操作</th></tr>
+            {% for g in guides %}
+            <tr>
+                <td>{{g.gid}}</td><td>{{g.name}}</td><td>{{g.phone}}</td><td>{{g.experience}}</td><td>{{g.team_records}}</td>
+                <td><a href="/delete_guide/{{g.gid}}" class="btn-danger" onclick="return confirm('确定删除该导游吗？删除后无法恢复！')">删除</a></td>
+            </tr>
+            {% endfor %}
+        </table>
+        <form action="/add_guide" method="post">
+            姓名：<input name="name" placeholder="请输入导游姓名" required><br>
+            电话：<input name="phone" placeholder="请输入联系电话" required><br>
+            经验：<input name="experience" placeholder="如：5年、3年" ><br>
+            带团记录：<input name="team_records" placeholder="请输入带团记录"><br>
+            <button>添加</button>
+        </form>
+
+        {% elif page == 'group' %}
+        <h1>团队管理</h1>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for msg in messages %}
+                    {% if '失败' in msg or '无法' in msg or '必填' in msg or '不存在' in msg %}
+                    <div class="error-msg">{{ msg }}</div>
+                    {% else %}
+                    <div class="success-msg">{{ msg }}</div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <table>
+            <tr><th>ID</th><th>线路</th><th>出发日期</th><th>返回日期</th><th>导游</th><th>人数</th><th>状态</th><th>操作</th></tr>
+            {% for d in groups %}
+            <tr>
+                <td>{{d.tid}}</td><td>{{d.destination}}</td><td>{{d.start_date}}</td><td>{{d.end_date}}</td><td>{{d.guide_name}}</td>
+                <td>
+                    {% set current = d.current_num|int %}
+                    {% set max_num = d.max_num|int %}
+                    {% set ratio = current/max_num if max_num>0 else 0 %}
+                    <span class="num-status {% if ratio==1 %}full{% elif ratio>=0.8 %}high{% elif ratio>=0.5 %}medium{% else %}low{% endif %}">
+                        {{current}}/{{max_num}}
+                    </span>
+                </td>
+                <td>{% if d.status == '正常' %}<span class="status-normal">{{d.status}}</span>{% else %}<span class="status-cancel">{{d.status}}</span>{% endif %}</td>
+                <td>
+                    <a href="/group_cancel/{{d.tid}}" class="btn-warning" onclick="return confirm('确定取消该团队吗？关联订单将自动退款！')">取消</a>
+                    <form method="post" action="/change_guide/{{d.tid}}" style="display:inline">
+                        <input type="number" name="new_gid" style="width:70px" placeholder="导游ID" required>
+                        <button type="submit" class="btn-normal">换导</button>
+                    </form>
+                    <a href="/delete_group/{{d.tid}}" class="btn-danger" onclick="return confirm('确定删除该团队吗？删除后无法恢复！')">删除</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+        <form action="/add_group" method="post">
+            线路ID：<input name="rid" placeholder="请输入线路ID" type="number" required><br>
+            导游ID：<input name="gid" placeholder="请输入导游ID" type="number" required><br>
+            出发日期：<input type="date" name="start_date" required><br>
+            返回日期：<input type="date" name="end_date" required><br>
+            <div class="form-tip">提示：返回日期必须晚于出发日期</div>
+            最大人数：<input name="max_num" placeholder="请输入团队最大人数" type="number" min="1" required><br>
+            状态：<input name="status" placeholder="正常/暂停" value="正常" required><br>
+            <button>添加</button>
+        </form>
+
+        {% elif page == 'order' %}
+        <h1>订单管理</h1>
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for msg in messages %}
+                    {% if '失败' in msg or '无法' in msg or '必填' in msg or '不存在' in msg %}
+                    <div class="error-msg">{{ msg }}</div>
+                    {% else %}
+                    <div class="success-msg">{{ msg }}</div>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        <table>
+            <tr><th>ID</th><th>客户</th><th>线路</th><th>总价</th><th>已付</th><th>未付</th><th>状态</th><th>操作</th></tr>
+            {% for d in orders %}
+            <tr>
+                <td>{{d.oid}}</td><td>{{d.cname}}</td><td>{{d.destination}}</td><td>{{d.total_price}}</td><td>{{d.paid}}</td><td>{{d.unpaid}}</td>
+                <td>{% if d.status == '正常' %}<span class="status-normal">{{d.status}}</span>{% else %}<span class="status-cancel">{{d.status}}</span>{% endif %}</td>
+                <td>
+                    {% if d.status=='正常' %}
+                    <a href="/order_refund/{{d.oid}}" class="btn-warning" onclick="return confirm('确定退团吗？将扣除20%违约金！')">退团</a>
+                    {% endif %}
+                    <a href="/delete_order/{{d.oid}}" class="btn-danger" onclick="return confirm('确定删除该订单吗？删除后无法恢复！')">删除</a>
+                </td>
+            </tr>
+            {% endfor %}
+        </table>
+        <div class="pagination">
+            {% if page_num>1 %}<a href="/order/{{page_num-1}}">上一页</a>{% endif %}
+            第 {{page_num}} / {{total_pages}} 页
+            {% if page_num < total_pages %}<a href="/order/{{page_num+1}}">下一页</a>{% endif %}
+        </div>
+        <form action="/add_order" method="post">
+            客户ID：<input name="cid" placeholder="请输入客户ID" type="number" required><br>
+            团队ID：<input name="tid" placeholder="请输入团队ID" type="number" required><br>
+            总价：<input name="total_price" placeholder="订单总价" type="number" step="0.01" min="0" required><br>
+            已付：<input name="paid" placeholder="已支付金额" type="number" step="0.01" min="0" required><br>
+            未付：<input name="unpaid" placeholder="未支付金额" type="number" step="0.01" min="0" required><br>
+            <div class="form-tip">提示：总价必须等于已付+未付</div>
+            <button>添加</button>
+        </form>
+
+        {% elif page == 'cost' %}
+        <h1>费用利润</h1>
+        <table>
+            <tr><th>ID</th><th>团号</th><th>线路</th><th>收入</th><th>地接费</th><th>导游补贴</th><th>保险</th><th>利润</th></tr>
+            {% for d in costs %}
+            <tr>
+                <td>{{d.cost_id}}</td><td>{{d.tid}}</td><td>{{d.destination}}</td><td>{{d.income}}</td><td>{{d.local_fee}}</td><td>{{d.guide_subsidy}}</td><td>{{d.insurance}}</td><td>{{d.profit}}</td>
+            </tr>
+            {% endfor %}
+        </table>
+
+        {% elif page == 'report' %}
+        <h1>📊 旅行社统计报表</h1>
+        <div style="width: 90%;margin: 20px auto;">
+            <h3>1. 月度出团统计</h3>
+            <div class="chart" id="monthChart"></div>
+
+            <h3>2. 线路热度排行</h3>
+            <div class="chart" id="hotChart"></div>
+
+            <h3>3. 客户消费排行</h3>
+            <div class="chart" id="consumeChart"></div>
+        </div>
+
+        <script src="https://cdn.bootcdn.net/ajax/libs/echarts/5.4.3/echarts.min.js"></script>
+        <script>
+            var monthChart = echarts.init(document.getElementById('monthChart'));
+            monthChart.setOption({
+                title: { text: '月度出团数量统计', left: 'center' },
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['出团数'], bottom: 0 },
+                xAxis: {
+                    type: 'category',
+                    data: {{ month_x|tojson }}
+                },
+                yAxis: {
+                    type: 'value',
+                    min: 0,
+                    name: '出团数量'
+                },
+                series: [{
+                    name: '出团数',
+                    type: 'line',
+                    smooth: true,
+                    data: {{ month_y|tojson }},
+                    itemStyle: { color: '#409EFF' },
+                    lineStyle: { width: 2 },
+                    markPoint: {
+                        data: [
+                            {type: 'max', name: '最大值'},
+                            {type: 'min', name: '最小值'}
+                        ]
+                    },
+                    markLine: {
+                        data: [
+                            {type: 'average', name: '平均值'}
+                        ]
+                    }
+                }]
+            });
+
+            var hotChart = echarts.init(document.getElementById('hotChart'));
+            hotChart.setOption({
+                title: { text: '线路热度排行（订单数）', left: 'center' },
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                xAxis: {
+                    type: 'category',
+                    data: {{ hot_dest|tojson }},
+                    axisLabel: { rotate: 30, interval: 0 }
+                },
+                yAxis: {
+                    type: 'value',
+                    min: 0,
+                    name: '订单数量'
+                },
+                series: [{
+                    name: '订单数',
+                    type: 'bar',
+                    data: {{ hot_count|tojson }},
+                    itemStyle: { color: '#67C23A' },
+                    barWidth: '60%',
+                    label: {
+                        show: true,
+                        position: 'top'
+                    }
+                }]
+            });
+
+            var consumeChart = echarts.init(document.getElementById('consumeChart'));
+            consumeChart.setOption({
+                title: { text: '客户消费总额排行（前10）', left: 'center' },
+                tooltip: { trigger: 'item' },
+                legend: { orient: 'vertical', left: 'left', bottom: 0 },
+                color: ['#5470C6', '#91CC75', '#FAC858', '#EE6666', '#73C0DE', '#3BA272', '#FC8452', '#9A60B4', '#EA7CCC', '#F5A623'],
+                series: [{
+                    name: '消费总额（元）',
+                    type: 'pie',
+                    radius: ['40%', '70%'],
+                    center: ['50%', '50%'],
+                    data: {{ consume_pie|tojson }},
+                    label: {
+                        show: true,
+                        formatter: '{b}: {c}元 ({d}%)'
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            shadowBlur: 10,
+                            shadowOffsetX: 0,
+                            shadowColor: 'rgba(0, 0, 0, 0.5)'
+                        }
+                    }
+                }]
+            });
+
+            window.onresize = function() {
+                monthChart.resize();
+                hotChart.resize();
+                consumeChart.resize();
+            };
+        </script>
+        {% endif %}
+    </div>
+</div>
+
+<div class="float-group">
+    <div class="float-btn robot" onclick="goAi()">🤖</div>
+    <div class="float-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</div>
+</div>
+
+<script>
+function goAi(){location.href="/ai_chat?role={{role}}"}
+document.addEventListener('DOMContentLoaded', function() {
+    var startDate = document.querySelector('input[name="start_date"]');
+    var endDate = document.querySelector('input[name="end_date"]');
+    if (startDate && endDate) {
+        startDate.addEventListener('change', function() {
+            endDate.min = this.value;
+        });
+    }
+});
+</script>
+{% endif %}
+</body>
+</html>
